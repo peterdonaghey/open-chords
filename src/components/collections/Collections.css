@@ -271,6 +271,14 @@
 }
 
 /* Collections page layout */
+.collection-header h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
 .collection-page {
   padding-left: 3rem;
   padding-right: 3rem;

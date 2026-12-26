@@ -288,3 +288,52 @@
     display: none;
   }
 }
+
+/* Mobile song-view toolbar: fit logo-less controls on one row */
+@media (max-width: 768px) {
+  .unified-navbar {
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+    margin-right: 0;
+  }
+
+  .unified-navbar.song-view .navbar-logo,
+  .unified-navbar.song-view .control-label-standalone,
+  .unified-navbar.song-view .divider,
+  .unified-navbar.song-view .btn-label {
+    display: none;
+  }
+
+  .unified-navbar.song-view {
+    padding: 0.4rem 0.6rem;
+    min-height: auto;
+    gap: 0.25rem;
+  }
+
+  .unified-navbar.song-view .navbar-left {
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+
+  .unified-navbar.song-view .navbar-right {
+    min-width: 0;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    overflow-x: auto;
+  }
+
+  .unified-navbar.song-view .control-btn {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .unified-navbar.normal {
+    padding: 0.5rem 0.75rem;
+    min-height: 52px;
+  }
+
+  .unified-navbar.normal .navbar-right {
+    min-width: 0;
+    gap: 0.4rem;
+  }
+}

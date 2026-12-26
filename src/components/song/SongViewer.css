@@ -179,10 +179,25 @@
 
 /* Responsive design */
 @media (max-width: 768px) {
-  .song-content {
-    font-size: 13px;
+  .song-viewer {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+    box-sizing: border-box;
   }
 
+  .song-viewer.compact-mode {
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+  }
+
+  .song-content {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .song-header {
+    margin-bottom: 1.25rem;
+  }
 
   .song-title {
     font-size: 1.5rem;
