@@ -126,7 +126,7 @@ export default function CollectionPage() {
     return (
       <div className="songs-page">
         <UnifiedNavBar mode="normal" />
-        <div className="page-content"><div className="loading">Loading collection...</div></div>
+        <div className="page-content collection-page"><div className="loading">Loading collection...</div></div>
       </div>
     );
   }
@@ -135,7 +135,7 @@ export default function CollectionPage() {
     return (
       <div className="songs-page">
         <UnifiedNavBar mode="normal" />
-        <div className="page-content">
+        <div className="page-content collection-page">
           <div className="error">{error || 'Collection not found'}</div>
           <button className="btn-secondary" onClick={() => navigate('/collections')}>All Collections</button>
         </div>
@@ -146,7 +146,7 @@ export default function CollectionPage() {
   return (
     <div className="songs-page">
       <UnifiedNavBar mode="normal" />
-      <div className="page-content">
+      <div className="page-content collection-page">
         <div className="collection-header">
           <div className="collection-header-actions">
             {renaming ? (
