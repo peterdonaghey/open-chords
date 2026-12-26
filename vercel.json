@@ -7,6 +7,10 @@
       "destination": "/api/songs/[id].js?id=$1"
     },
     {
+      "source": "/api/admin/([^/]+)",
+      "destination": "/api/admin/[action].js?action=$1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },
