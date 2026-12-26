@@ -12,7 +12,9 @@
 .song-viewer {
   overflow-x: auto;
   margin: 0 auto;
-  padding-left: 0;
+  padding-left: 2rem;
+  padding-right: 2rem;
+  box-sizing: border-box;
   padding-bottom: 20px; /* Additional space inside viewer */
   background: var(--bg-elevated);
   margin-top: 0px;
@@ -25,6 +27,8 @@
   height: 100%;
   margin: 0;
   padding-top: 1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
   padding-bottom: 0; /* Removed: let it extend to viewport bottom, padding on content instead */
   border-radius: 0;
   border-left: none;
