@@ -13,6 +13,7 @@ interface UnifiedNavBarProps {
   isDoubleColumn?: boolean;
   onDoubleColumnToggle?: () => void;
   onEdit?: () => void;
+  onAddToCollection?: () => void;
   user?: User | null;
   isAuthenticated?: boolean;
   songOwnerId?: string | null;
@@ -34,6 +35,7 @@ export default function UnifiedNavBar({
   isDoubleColumn = false,
   onDoubleColumnToggle,
   onEdit,
+  onAddToCollection,
   user = null,
   isAuthenticated = false,
   songOwnerId = null,
@@ -125,6 +127,16 @@ export default function UnifiedNavBar({
           <ThemeSelector onDropdownChange={onDropdownChange} />
 
           <div className="divider" />
+
+          {onAddToCollection && (
+            <>
+              <button className="control-btn action-btn" onClick={onAddToCollection} title="Add to collection">
+                <span className="btn-icon">📁</span>
+                <span className="btn-label">Collect</span>
+              </button>
+              <div className="divider" />
+            </>
+          )}
 
           {isOwner && onEdit && (
             <>

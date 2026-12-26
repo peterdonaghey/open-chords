@@ -7,7 +7,7 @@ export interface Song {
   path?: string; // legacy
   title: string;
   artist: string;
-  content: string;
+  content?: string;
   type?: 'chords' | 'tabs';
   userId?: string;
   ownerEmail?: string;

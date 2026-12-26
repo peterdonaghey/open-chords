@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '../../test/utils/test-utils';
 import userEvent from '@testing-library/user-event';
 import SongList from './SongList';
-import { allSongs } from '../../test/fixtures/songs';
+import { allSongs, basicSong } from '../../test/fixtures/songs';
 
 describe('SongList component', () => {
   const mockOnSelectSong = vi.fn();
@@ -64,6 +64,42 @@ describe('SongList component', () => {
     render(<SongList {...defaultProps} />);
     
     expect(screen.getByText(new RegExp(`${allSongs.length}.*song`, 'i'))).toBeInTheDocument();
+  });
+
+  it('should not show the owner email on song cards', () => {
+    const song = { ...basicSong, ownerEmail: 'someone@example.com' };
+    render(<SongList {...defaultProps} songs={[song]} />);
+
+    expect(screen.getByText('Test Song')).toBeInTheDocument();
+    expect(screen.queryByText(/someone@example\.com/)).not.toBeInTheDocument();
+  });
+
+  it('should switch between cards and list views', async () => {
+    const user = userEvent.setup();
+    render(<SongList {...defaultProps} />);
+
+    expect(screen.getByText('Test Song').closest('.song-card')).toBeTruthy();
+
+    await user.click(screen.getByLabelText('List view'));
+    expect(screen.getByText('Test Song').closest('.song-row')).toBeTruthy();
+
+    await user.click(screen.getByLabelText('Cards view'));
+    expect(screen.getByText('Test Song').closest('.song-card')).toBeTruthy();
+  });
+
+  it('should paginate long lists and reset when searching', async () => {
+    const user = userEvent.setup();
+    render(<SongList {...defaultProps} pageSize={2} />);
+
+    const pageCount = Math.ceil(allSongs.length / 2);
+    expect(screen.getByText(`Page 1 of ${pageCount}`)).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Next page'));
+    expect(screen.getByText(`Page 2 of ${pageCount}`)).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/search songs/i), 'Test Song');
+    // filtered down to a single page -> pager disappears
+    expect(screen.queryByText(new RegExp(`Page 2 of`))).not.toBeInTheDocument();
   });
 });
 

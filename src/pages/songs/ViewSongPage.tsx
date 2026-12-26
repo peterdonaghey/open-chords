@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useOffline } from '../../context/OfflineContext';
 import UnifiedNavBar from '../../components/layout/UnifiedNavBar';
 import SongViewer from '../../components/song/SongViewer';
+import AddToCollectionModal from '../../components/collections/AddToCollectionModal';
 import { getSong } from '../../services/storage';
 import { transposeSong } from '../../services/transposer';
 import type { Song } from '../../types/song';
@@ -25,6 +26,7 @@ export default function ViewSongPage() {
   const [hasDropdownOpen, setHasDropdownOpen] = useState(false);
   const [isAtTop, setIsAtTop] = useState(true);
   const [navActuallyVisible, setNavActuallyVisible] = useState(true);
+  const [showCollectionModal, setShowCollectionModal] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function ViewSongPage() {
       const fetchedSong = await getSong(id ?? '');
       if (fetchedSong) {
         setSong(fetchedSong);
-        setTransposedContent(fetchedSong.content);
+        setTransposedContent(fetchedSong.content ?? '');
       }
     } catch (err) {
       setError('Failed to load song. Please try again.');
@@ -105,7 +107,7 @@ export default function ViewSongPage() {
 
   useEffect(() => {
     if (song) {
-      const transposed = transposeSong(song.content, currentTranspose);
+      const transposed = transposeSong(song.content ?? '', currentTranspose);
       setTransposedContent(transposed);
     }
   }, [currentTranspose, song]);
@@ -185,6 +187,7 @@ export default function ViewSongPage() {
         onTranspose={handleTranspose}
         onDoubleColumnToggle={() => setIsDoubleColumn(prev => !prev)}
         onEdit={isOnline ? handleEdit : undefined}
+        onAddToCollection={isAuthenticated ? () => setShowCollectionModal(true) : undefined}
         user={user}
         isAuthenticated={isAuthenticated}
         songOwnerId={song?.userId}
@@ -203,6 +206,10 @@ export default function ViewSongPage() {
           isDoubleColumn={isDoubleColumn}
         />
       </div>
+
+      {showCollectionModal && (
+        <AddToCollectionModal songId={song.id} onClose={() => setShowCollectionModal(false)} />
+      )}
     </div>
   );
 }

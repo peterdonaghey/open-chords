@@ -45,7 +45,7 @@ function handleResponse(response: Response): Response {
 
 /** Sync songs from API to cache and dispatch SONGS_SYNCED_EVENT for UI refresh */
 export async function syncSongs(): Promise<Song[]> {
-  const response = await fetch(`${API_BASE}/songs`);
+  const response = await fetch(`${API_BASE}/songs?summary=1`);
   if (!response.ok) {
     throw new Error(`Failed to fetch songs: ${response.statusText}`);
   }
@@ -72,7 +72,7 @@ initOnlineSync();
 export async function getAllSongs(): Promise<Song[]> {
   if (isOnline()) {
     try {
-      const response = await fetch(`${API_BASE}/songs`);
+      const response = await fetch(`${API_BASE}/songs?summary=1`);
       if (!response.ok) {
         throw new Error(`Failed to fetch songs: ${response.statusText}`);
       }

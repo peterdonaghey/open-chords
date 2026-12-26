@@ -106,6 +106,15 @@ export default function UserMenu({ onDropdownChange }: UserMenuProps) {
                 >
                   <span>My Songs</span>
                 </button>
+                <button
+                  className="user-menu-item"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    navigate('/collections');
+                  }}
+                >
+                  <span>Collections</span>
+                </button>
                 {isAdmin && (
                   <button
                     className="user-menu-item admin-menu-item"
@@ -126,6 +135,15 @@ export default function UserMenu({ onDropdownChange }: UserMenuProps) {
               </>
             ) : (
               <>
+                <button
+                  className="user-menu-item"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    navigate('/collections');
+                  }}
+                >
+                  <span>Collections</span>
+                </button>
                 <button
                   className="user-menu-item"
                   onClick={handleLoginClick}

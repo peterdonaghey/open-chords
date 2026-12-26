@@ -18,10 +18,17 @@ export default async function handler(req, res) {
       // List all songs - PUBLIC, no auth required
       const songs = await listAllSongs();
       // Transform songId to id for frontend compatibility
-      const transformedSongs = songs.map(song => ({
+      let transformedSongs = songs.map(song => ({
         ...song,
         id: song.songId,
       }));
+
+      // ?summary=1 returns list metadata only (no chart text) — much smaller payload
+      // for the browse pages; the full song is fetched by id when opened.
+      if (req.query.summary === '1') {
+        transformedSongs = transformedSongs.map(({ content: _content, ...rest }) => rest);
+      }
+
       return res.status(200).json(transformedSongs);
     }
 

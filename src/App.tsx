@@ -9,6 +9,8 @@ import ViewSongPage from './pages/songs/ViewSongPage';
 import NewSongPage from './pages/editor/NewSongPage';
 import EditSongPage from './pages/editor/EditSongPage';
 import AdminPage from './pages/AdminPage';
+import CollectionsPage from './pages/collections/CollectionsPage';
+import CollectionPage from './pages/collections/CollectionPage';
 import ProfilePage from './pages/ProfilePage';
 
 import LoginForm from './components/auth/LoginForm';
@@ -63,6 +65,8 @@ function App() {
                 <Route path="/" element={<Navigate to="/songs" replace />} />
                 <Route path="/songs" element={<SongsPage />} />
                 <Route path="/my-songs" element={<MySongsPage />} />
+                <Route path="/collections" element={<CollectionsPage />} />
+                <Route path="/collection/:id" element={<CollectionPage />} />
                 <Route path="/song/view/:id" element={<ViewSongPage />} />
 
                 <Route path="/login" element={<LoginForm />} />
