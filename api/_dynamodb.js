@@ -35,16 +35,26 @@ export async function listSongs(userId) {
  * List all songs from all users (PUBLIC)
  */
 export async function listAllSongs() {
-  const command = new ScanCommand({
-    TableName: TABLE_NAME,
-  });
+  const items = [];
+  let exclusiveStartKey;
 
   try {
-    const response = await docClient.send(command);
-    return response.Items || [];
+    // A single Scan returns at most 1 MB, so page through with LastEvaluatedKey
+    // until the whole table has been read.
+    do {
+      const command = new ScanCommand({
+        TableName: TABLE_NAME,
+        ExclusiveStartKey: exclusiveStartKey,
+      });
+      const response = await docClient.send(command);
+      items.push(...(response.Items || []));
+      exclusiveStartKey = response.LastEvaluatedKey;
+    } while (exclusiveStartKey);
+
+    return items;
   } catch (error) {
     console.error('Error listing all songs:', error);
-    return [];
+    return items;
   }
 }
 
@@ -52,16 +62,28 @@ export async function listAllSongs() {
  * Get a specific song by songId (PUBLIC - scans for the song)
  */
 export async function getSongById(songId) {
-  const command = new ScanCommand({
-    TableName: TABLE_NAME,
-    FilterExpression: 'songId = :songId',
-    ExpressionAttributeValues: {
-      ':songId': songId,
-    },
-  });
+  let exclusiveStartKey;
 
-  const response = await docClient.send(command);
-  return response.Items?.[0] || null;
+  // Page through the table: a single Scan stops at 1 MB and would miss songs
+  // stored later in the scan order.
+  do {
+    const command = new ScanCommand({
+      TableName: TABLE_NAME,
+      FilterExpression: 'songId = :songId',
+      ExpressionAttributeValues: {
+        ':songId': songId,
+      },
+      ExclusiveStartKey: exclusiveStartKey,
+    });
+
+    const response = await docClient.send(command);
+    if (response.Items?.length) {
+      return response.Items[0];
+    }
+    exclusiveStartKey = response.LastEvaluatedKey;
+  } while (exclusiveStartKey);
+
+  return null;
 }
 
 /**
