@@ -10,6 +10,8 @@ import { getSong } from '../../services/storage';
 import { transposeSong } from '../../services/transposer';
 import type { Song } from '../../types/song';
 
+const PLAYER_VISIBLE_KEY = 'open-chords:player-visible';
+
 /**
  * View Song Page - View and transpose a song (PUBLIC)
  */
@@ -28,7 +30,28 @@ export default function ViewSongPage() {
   const [isAtTop, setIsAtTop] = useState(true);
   const [navActuallyVisible, setNavActuallyVisible] = useState(true);
   const [showCollectionModal, setShowCollectionModal] = useState(false);
+  const [playerVisible, setPlayerVisible] = useState(() => {
+    try {
+      return localStorage.getItem(PLAYER_VISIBLE_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const togglePlayer = () => {
+    setPlayerVisible((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(PLAYER_VISIBLE_KEY, String(next));
+      } catch {
+        // ignore storage failures
+      }
+      return next;
+    });
+  };
+
+  const hasPlayer = Boolean(song?.youtubeId) && isOnline;
 
   useEffect(() => {
     if (isDoubleColumn) return;
@@ -194,11 +217,14 @@ export default function ViewSongPage() {
         songOwnerId={song?.userId}
         songOwnerEmail={song?.ownerEmail}
         onDropdownChange={setHasDropdownOpen}
+        hasPlayer={hasPlayer}
+        playerVisible={hasPlayer && playerVisible}
+        onTogglePlayer={togglePlayer}
       />
 
       <div
         ref={scrollContainerRef}
-        className={`view-song-container ${isDoubleColumn ? 'compact-mode' : ''} ${song.youtubeId && isOnline ? 'has-player' : ''}`}
+        className={`view-song-container ${isDoubleColumn ? 'compact-mode' : ''} ${hasPlayer && playerVisible ? 'has-player' : ''}`}
       >
         <SongViewer
           songText={transposedContent}
@@ -208,8 +234,8 @@ export default function ViewSongPage() {
         />
       </div>
 
-      {song.youtubeId && isOnline && (
-        <YouTubePlayer videoId={song.youtubeId} title={song.title} />
+      {hasPlayer && playerVisible && (
+        <YouTubePlayer videoId={song.youtubeId!} title={song.title} />
       )}
 
       {showCollectionModal && (

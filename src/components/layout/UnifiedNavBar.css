@@ -319,12 +319,20 @@
     min-width: 0;
     flex: 1 1 auto;
     justify-content: flex-end;
-    gap: 0.35rem;
-    overflow-x: auto;
+    gap: 0.25rem;
+    /* keep dropdowns (user menu, theme picker) visible: never clip here */
+    overflow: visible;
   }
 
   .unified-navbar.song-view .control-btn {
-    padding: 0.4rem 0.55rem;
+    padding: 0.35rem 0.45rem;
+    min-width: 34px;
+  }
+
+  .unified-navbar.song-view .transpose-display {
+    min-width: 26px;
+    padding: 0 0.1rem;
+    font-size: 0.9rem;
   }
 
   .unified-navbar.normal {

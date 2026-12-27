@@ -21,6 +21,9 @@ interface UnifiedNavBarProps {
   onDropdownChange?: (isOpen: boolean) => void;
   atTop?: boolean;
   onVisibilityChange?: (visible: boolean) => void;
+  hasPlayer?: boolean;
+  playerVisible?: boolean;
+  onTogglePlayer?: () => void;
 }
 
 /**
@@ -43,6 +46,9 @@ export default function UnifiedNavBar({
   onDropdownChange,
   atTop = true,
   onVisibilityChange,
+  hasPlayer = false,
+  playerVisible = false,
+  onTogglePlayer,
 }: UnifiedNavBarProps) {
   const navigate = useNavigate();
   const [isPinned, setIsPinned] = useState(false);
@@ -122,7 +128,20 @@ export default function UnifiedNavBar({
             <span className="btn-label">View</span>
           </button>
 
-          <div className="divider" />
+          {hasPlayer && onTogglePlayer && (
+            <>
+              <button
+                className={`control-btn player-btn ${playerVisible ? 'active' : ''}`}
+                onClick={onTogglePlayer}
+                title={playerVisible ? 'Hide audio player' : 'Show audio player'}
+                aria-pressed={playerVisible}
+              >
+                <span className="btn-icon">🎵</span>
+                <span className="btn-label">Player</span>
+              </button>
+              <div className="divider" />
+            </>
+          )}
 
           <ThemeSelector onDropdownChange={onDropdownChange} />
 
