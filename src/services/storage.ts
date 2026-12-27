@@ -13,7 +13,7 @@ import {
 } from './songCache';
 import type { Song } from '../types/song';
 
-const API_BASE = import.meta.env.DEV ? 'https://open-chords.org/api' : '/api';
+const API_BASE = '/api';
 
 /** Custom event dispatched when songs are synced from API (e.g. after coming back online) */
 export const SONGS_SYNCED_EVENT = 'open-chords:songs-synced';
@@ -150,7 +150,7 @@ export async function getSong(id: string): Promise<Song | null> {
 
 export async function createSong(song: Song): Promise<Song> {
   try {
-    let headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     try {
       const token = await getIdToken();
       headers['Authorization'] = `Bearer ${token}`;

@@ -2,7 +2,7 @@
  * Authentication Service - Simple custom auth
  */
 
-const API_BASE = import.meta.env.PROD ? '/api' : 'https://open-chords.org/api';
+const API_BASE = '/api';
 const TOKEN_KEY = 'auth_token';
 
 export interface AuthUser {

@@ -1,6 +1,7 @@
 // SQLite storage for Open Chords (self-hosted)
 // Mirrors the previous DynamoDB tables: songs, users, collections.
 import { DatabaseSync } from 'node:sqlite';
+import { randomUUID as cryptoRandomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -155,7 +156,7 @@ export function createUser({ email, passwordHash, role = 'user' }) {
     err.code = 'CONFLICT';
     throw err;
   }
-  const userId = cryptoRandomUUID();
+  const userId = cryptoRandomUUID();  // imported at top
   const createdAt = nowIso();
   db.prepare('INSERT INTO users (email, userId, passwordHash, role, createdAt) VALUES (?, ?, ?, ?, ?)')
     .run(email, userId, passwordHash, role, createdAt);
@@ -241,8 +242,6 @@ export function insertCollection(c) {
 export function updateCollection(collectionId, fields) {
   const current = db.prepare('SELECT * FROM collections WHERE collectionId = ?').get(collectionId);
   if (!current) return null;
-  const pick = (key, transform = (v) => v) =>
-    fields[key] !== undefined ? transform(fields[key]) : current[key];
   const normName = fields.name !== undefined ? String(fields.name).trim().slice(0, 120) : current.name;
   const normDesc = fields.description !== undefined ? String(fields.description).trim().slice(0, 500) : current.description;
   const normVis = fields.visibility === 'public' || fields.visibility === 'private' ? fields.visibility : current.visibility;
@@ -262,6 +261,3 @@ export function updateCollection(collectionId, fields) {
 export function deleteCollection(collectionId) {
   db.prepare('DELETE FROM collections WHERE collectionId = ?').run(collectionId);
 }
-
-// tiny wrapper so we don't import crypto at module top for one call
-import { randomUUID as cryptoRandomUUID } from 'node:crypto';

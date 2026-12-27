@@ -1,6 +1,7 @@
 // Open Chords API — self-hosted Node HTTP server backed by SQLite.
 // Replaces the Vercel serverless functions (same routes + response shapes).
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import jwt from 'jsonwebtoken';
@@ -452,7 +453,8 @@ async function handleAdmin(req, res, url, segs) {
 }
 
 // ---------- server ----------
-const server = http.createServer(async (req, res) => {
+export function createServer() {
+  return http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const segs = url.pathname.split('/').filter(Boolean);
 
@@ -484,13 +486,18 @@ const server = http.createServer(async (req, res) => {
     if (rest[0] === 'auth') return await handleAuth(req, res, url, rest);
     if (rest[0] === 'admin') return await handleAdmin(req, res, url, rest);
     throw new HttpError(404, 'Not found');
-  } catch (error) {
-    const status = error instanceof HttpError ? error.status : 500;
-    if (status >= 500) console.error('API error:', error);
-    return send(res, status, { error: error.message || 'Internal server error' });
-  }
-});
+    } catch (error) {
+      const status = error instanceof HttpError ? error.status : 500;
+      if (status >= 500) console.error('API error:', error);
+      return send(res, status, { error: error.message || 'Internal server error' });
+    }
+  });
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`Open Chords API listening on http://${HOST}:${PORT} (db: ${store.DB_PATH})`);
-});
+const isMain = process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url;
+if (isMain) {
+  const server = createServer();
+  server.listen(PORT, HOST, () => {
+    console.log(`Open Chords API listening on http://${HOST}:${PORT} (db: ${store.DB_PATH})`);
+  });
+}

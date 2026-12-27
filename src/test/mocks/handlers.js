@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { allSongs } from '../fixtures/songs';
 
-const API_BASE = 'https://open-chords.org/api';
+const API_BASE = '*/api';
 
 export const handlers = [
   // GET /api/songs - List all songs

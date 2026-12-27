@@ -125,9 +125,10 @@ export function formatToUGText(parsedLines: ParsedLine[]): string {
       switch (line.type) {
         case 'section':
           return line.content;
-        case 'chord-line':
+        case 'chord-line': {
           const chordLine = reconstructChordLine(line.chords);
           return chordLine + '\n' + line.lyrics;
+        }
         case 'lyric':
           return line.content;
         case 'empty':

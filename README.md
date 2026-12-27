@@ -9,7 +9,7 @@ Open Chords is a simple, fast, and free web application for managing guitar chor
 - **Ultimate Guitar Format**: Write chords above lyrics in the two-line format you know and love
 - **Instant Transposition**: Change key with a click - perfect transposition every time
 - **Monospace Rendering**: Proper chord alignment using monospace fonts
-- **Local Storage**: Your songs are stored in your browser (GitHub sync coming soon)
+- **Offline-ready PWA**: songs are cached in the browser and served from a self-hosted SQLite API
 - **Mobile Friendly**: Works great on phones, tablets, and desktop
 - **Keyboard Shortcuts**: Use arrow keys to transpose, '0' to reset
 - **Print Support**: Clean printing for practice or performance
@@ -26,9 +26,16 @@ cd open-chords
 # Install dependencies
 npm install
 
-# Start development server
+# Start the local API (SQLite, port 9311)
+npm run serve
+
+# Start the Vite dev server (proxies /api to the local API)
 npm run dev
 ```
+
+Production is self-hosted (Caddy + Node + SQLite) — see
+[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). Pushing to `main` runs CI
+(typecheck, lint, unit tests, API tests, production build).
 
 ### Usage
 

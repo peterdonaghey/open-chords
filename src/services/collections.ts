@@ -4,7 +4,7 @@
 import { getIdToken } from './auth';
 import type { Collection, CollectionVisibility } from '../types/collection';
 
-const API_BASE = import.meta.env.DEV ? 'https://open-chords.org/api' : '/api';
+const API_BASE = '/api';
 
 async function optionalAuthHeader(): Promise<Record<string, string>> {
   try {

@@ -18,10 +18,10 @@ export default defineConfig({
         '**/*.spec.{js,jsx,ts,tsx}',
         '**/dist/',
         'e2e/',
-        'api/_*.js',
+        'server/',
       ],
     },
-    include: ['src/**/*.test.{js,jsx,ts,tsx}', 'api/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx,ts,tsx}'],
   },
   resolve: {
     alias: {

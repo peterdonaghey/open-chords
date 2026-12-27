@@ -222,12 +222,5 @@ describe('storage service', () => {
     });
   });
 
-  describe('API base URL', () => {
-    it('should use production API in production', () => {
-      // This is tested implicitly by MSW intercepting the requests
-      // to https://open-chords.org/api
-      expect(true).toBe(true);
-    });
-  });
 });
 

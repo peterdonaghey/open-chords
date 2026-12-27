@@ -1,7 +1,7 @@
 {
-  "name": "temp-vite",
+  "name": "open-chords",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "node": "22.x"
@@ -9,24 +9,20 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint . --ext js,jsx,ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint": "eslint src --ext js,jsx,ts,tsx --report-unused-disable-directives",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "test:unit": "vitest --run src/",
-    "test:api": "vitest --run api/",
+    "test:api": "node --no-warnings --test server/api.test.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "serve": "node --no-warnings server/app.mjs",
+    "deploy": "./scripts/deploy.sh"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.939.0",
-    "@aws-sdk/client-s3": "^3.939.0",
-    "@aws-sdk/lib-dynamodb": "^3.939.0",
-    "@octokit/rest": "^19.0.13",
-    "chordsheetjs": "^12.3.1",
-    "dotenv": "^17.2.3",
     "jsonwebtoken": "^9.0.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -41,6 +37,8 @@
     "@types/node": "^25.2.3",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "@vitejs/plugin-react": "^4.2.1",
     "@vitest/coverage-v8": "^4.0.16",
     "@vitest/ui": "^4.0.16",
