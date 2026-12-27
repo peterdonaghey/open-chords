@@ -10,12 +10,9 @@ Open this URL in your browser to start using Open Chords.
 
 ## First Steps
 
-### 1. Welcome Screen
-When you first open the app, you'll see a welcome screen with two storage options:
-- **Local Storage** (currently active): Stores your songs in your browser
-- **GitHub Storage** (coming soon): Sync songs to a GitHub repository
-
-Click **"Get Started"** to begin.
+### 1. Sign in or browse
+Open the site and browse the song library and public collections without an
+account. Sign in (or create an account) to add and edit your own songs.
 
 ### 2. Create Your First Song
 
