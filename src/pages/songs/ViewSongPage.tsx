@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useOffline } from '../../context/OfflineContext';
 import UnifiedNavBar from '../../components/layout/UnifiedNavBar';
 import SongViewer from '../../components/song/SongViewer';
+import YouTubePlayer from '../../components/song/YouTubePlayer';
 import AddToCollectionModal from '../../components/collections/AddToCollectionModal';
 import { getSong } from '../../services/storage';
 import { transposeSong } from '../../services/transposer';
@@ -197,7 +198,7 @@ export default function ViewSongPage() {
 
       <div
         ref={scrollContainerRef}
-        className={`view-song-container ${isDoubleColumn ? 'compact-mode' : ''}`}
+        className={`view-song-container ${isDoubleColumn ? 'compact-mode' : ''} ${song.youtubeId && isOnline ? 'has-player' : ''}`}
       >
         <SongViewer
           songText={transposedContent}
@@ -206,6 +207,10 @@ export default function ViewSongPage() {
           isDoubleColumn={isDoubleColumn}
         />
       </div>
+
+      {song.youtubeId && isOnline && (
+        <YouTubePlayer videoId={song.youtubeId} title={song.title} />
+      )}
 
       {showCollectionModal && (
         <AddToCollectionModal songId={song.id} onClose={() => setShowCollectionModal(false)} />

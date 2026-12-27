@@ -9,6 +9,7 @@ export interface Song {
   artist: string;
   content?: string;
   type?: 'chords' | 'tabs';
+  youtubeId?: string;
   userId?: string;
   ownerEmail?: string;
   createdAt?: string;
