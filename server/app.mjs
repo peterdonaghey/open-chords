@@ -1,6 +1,7 @@
 // Open Chords API — self-hosted Node HTTP server backed by SQLite.
 // Replaces the Vercel serverless functions (same routes + response shapes).
 import http from 'node:http';
+import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -59,12 +60,12 @@ function send(res, status, body) {
   res.end(payload);
 }
 
-async function readJson(req) {
+async function readJson(req, maxBytes = 5 * 1024 * 1024) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 5 * 1024 * 1024) throw new HttpError(413, 'Payload too large');
+    if (size > maxBytes) throw new HttpError(413, 'Payload too large');
     chunks.push(chunk);
   }
   if (!chunks.length) return {};
@@ -126,6 +127,48 @@ function exposeSong(song, auth, { summary = false } = {}) {
   return out;
 }
 
+const AUDIO_MIME = new Set([
+  'audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/mp3', 'audio/ogg', 'audio/wav',
+  'audio/x-wav', 'audio/x-m4a', 'audio/aac', 'audio/flac',
+]);
+const MAX_RECORDING_BYTES = 20 * 1024 * 1024;
+
+function exposeRecording(r, auth) {
+  const owner = Boolean(auth) && (auth.isAdmin || r.userId === auth.userId || (r.ownerEmail && r.ownerEmail === auth.email));
+  const out = { id: r.id, songId: r.songId, title: r.title, mime: r.mime, size: r.size, createdAt: r.createdAt, canDelete: owner };
+  if (owner) out.ownerEmail = r.ownerEmail;
+  return out;
+}
+
+function serveRecordingFile(req, res, rec) {
+  const file = store.recordingFilePath(rec.id);
+  let stat;
+  try { stat = fs.statSync(file); } catch { throw new HttpError(404, 'Recording file missing'); }
+  const headers = {
+    'Content-Type': rec.mime || 'audio/webm',
+    'Access-Control-Allow-Origin': '*',
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'public, max-age=3600',
+  };
+  const range = req.headers.range;
+  if (range) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(range));
+    if (m) {
+      let start = m[1] === '' ? Math.max(0, stat.size - Number(m[2])) : Number(m[1]);
+      let end = m[2] === '' || m[1] === '' ? stat.size - 1 : Math.min(Number(m[2]), stat.size - 1);
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= stat.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+        return res.end();
+      }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Content-Length': end - start + 1 });
+      fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': stat.size });
+  fs.createReadStream(file).pipe(res);
+}
+
 function exposeCollection(c, auth) {
   const out = { ...c };
   if (!auth?.isAdmin && !isOwner(c, auth)) {
@@ -165,6 +208,35 @@ async function handleSongs(req, res, url, segs) {
         updatedAt: nowIso(),
       });
       return send(res, 201, exposeSong(saved, auth));
+    }
+    throw new HttpError(405, 'Method not allowed');
+  }
+
+  if (segs.length === 3 && segs[2] === 'recordings') {
+    const songId = decodeURIComponent(segs[1]);
+    const song = store.getSongById(songId);
+    if (!song) throw new HttpError(404, 'Song not found');
+    const auth = tokenFromRequest(req);
+    if (req.method === 'GET') {
+      return send(res, 200, store.listRecordings(songId).map((r) => exposeRecording(r, auth)));
+    }
+    if (req.method === 'POST') {
+      const authed = requireAuth(req);
+      const body = await readJson(req, MAX_RECORDING_BYTES * 1.4);
+      const mime = String(body.mime || '').toLowerCase().split(';')[0].trim();
+      if (!AUDIO_MIME.has(mime)) throw new HttpError(400, 'Unsupported audio type');
+      const raw = typeof body.data === 'string' ? body.data : '';
+      const b64 = raw.startsWith('data:') ? raw.slice(raw.indexOf(',') + 1) : raw;
+      const buf = Buffer.from(b64, 'base64');
+      if (!buf.length) throw new HttpError(400, 'Empty audio payload');
+      if (buf.length > MAX_RECORDING_BYTES) throw new HttpError(413, 'Recording too large (max 20 MB)');
+      const id = 'rec_' + randomBytes(10).toString('hex');
+      fs.writeFileSync(store.recordingFilePath(id), buf);
+      const rec = store.insertRecording({
+        id, songId, userId: authed.userId, ownerEmail: authed.email,
+        title: String(body.title || '').trim().slice(0, 120) || 'Take 1', mime, size: buf.length,
+      });
+      return send(res, 201, exposeRecording(rec, authed));
     }
     throw new HttpError(405, 'Method not allowed');
   }
@@ -452,6 +524,27 @@ async function handleAdmin(req, res, url, segs) {
   throw new HttpError(404, 'Unknown admin action');
 }
 
+async function handleRecordings(req, res, url, segs) {
+  if (segs.length < 2) throw new HttpError(404, 'Not found');
+  const id = decodeURIComponent(segs[1]);
+  const rec = store.getRecording(id);
+  if (!rec) throw new HttpError(404, 'Recording not found');
+
+  if (segs[2] === 'file') {
+    if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed');
+    return serveRecordingFile(req, res, rec);
+  }
+
+  if (req.method === 'DELETE') {
+    const auth = requireAuth(req);
+    const owner = rec.userId === auth.userId || (rec.ownerEmail && rec.ownerEmail === auth.email);
+    if (!owner && !auth.isAdmin) throw new HttpError(403, 'You do not have permission to delete this recording');
+    store.deleteRecording(id);
+    return send(res, 200, { success: true, id });
+  }
+  throw new HttpError(405, 'Method not allowed');
+}
+
 // ---------- server ----------
 export function createServer() {
   return http.createServer(async (req, res) => {
@@ -482,6 +575,7 @@ export function createServer() {
       });
     }
     if (rest[0] === 'songs') return await handleSongs(req, res, url, rest);
+    if (rest[0] === 'recordings') return await handleRecordings(req, res, url, rest);
     if (rest[0] === 'collections') return await handleCollections(req, res, url, rest);
     if (rest[0] === 'auth') return await handleAuth(req, res, url, rest);
     if (rest[0] === 'admin') return await handleAdmin(req, res, url, rest);

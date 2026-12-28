@@ -55,7 +55,22 @@ CREATE TABLE IF NOT EXISTS collections (
   updatedAt TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_collections_user ON collections(userId);
+
+CREATE TABLE IF NOT EXISTS recordings (
+  id TEXT PRIMARY KEY,
+  songId TEXT NOT NULL,
+  userId TEXT,
+  ownerEmail TEXT,
+  title TEXT,
+  mime TEXT,
+  size INTEGER,
+  createdAt TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_recordings_song ON recordings(songId);
 `);
+
+export const RECORDINGS_DIR = path.join(path.dirname(DB_PATH), 'recordings');
+fs.mkdirSync(RECORDINGS_DIR, { recursive: true });
 
 export const nowIso = () => new Date().toISOString();
 
@@ -132,7 +147,34 @@ export function updateSong(songId, fields) {
 }
 
 export function deleteSong(songId) {
+  for (const rec of listRecordings(songId)) deleteRecording(rec.id);
   db.prepare('DELETE FROM songs WHERE songId = ?').run(songId);
+}
+
+// ---------- recordings ----------
+export function listRecordings(songId) {
+  return db.prepare('SELECT * FROM recordings WHERE songId = ? ORDER BY createdAt DESC').all(songId);
+}
+
+export function getRecording(id) {
+  return db.prepare('SELECT * FROM recordings WHERE id = ?').get(id) ?? null;
+}
+
+export function insertRecording(rec) {
+  db.prepare(`INSERT INTO recordings (id, songId, userId, ownerEmail, title, mime, size, createdAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(rec.id, rec.songId, rec.userId ?? 'anonymous', rec.ownerEmail ?? 'anonymous', rec.title ?? '',
+      rec.mime ?? 'audio/webm', rec.size ?? 0, rec.createdAt ?? nowIso());
+  return getRecording(rec.id);
+}
+
+export function recordingFilePath(id) {
+  return path.join(RECORDINGS_DIR, id);
+}
+
+export function deleteRecording(id) {
+  db.prepare('DELETE FROM recordings WHERE id = ?').run(id);
+  try { fs.unlinkSync(recordingFilePath(id)); } catch { /* file already gone */ }
 }
 
 // ---------- users ----------

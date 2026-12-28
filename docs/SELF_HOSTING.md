@@ -19,6 +19,7 @@ Open Chords is served from the Hermes host at **https://open-chords.duckdns.org*
 - `songs(songId PK, userId, ownerEmail, title, artist, content, youtubeId, type, collection, sourceUrl, extra JSON, createdAt, updatedAt)`
 - `users(email PK, userId UNIQUE, passwordHash, role, createdAt, resetToken, resetExpiry)`
 - `collections(collectionId PK, userId, ownerEmail, name, description, visibility, songIds JSON, createdAt, updatedAt)`
+- `recordings(id PK, songId, userId, ownerEmail, title, mime, size, createdAt)` — audio files live in `~/data/open-chords/recordings/<id>` and are served at `/api/recordings/<id>/file` (Range supported). Uploads are base64 JSON to `POST /api/songs/:id/recordings` (any signed-in user, max 20 MB); deletes are owner/admin only.
 
 Passwords stay scrypt (`salt:key`), so hashes migrated from DynamoDB verify unchanged.
 
@@ -38,6 +39,7 @@ sudo systemctl restart open-chords-api   # after server/ changes
 
 - `GET /api/health`
 - `GET/POST /api/songs`, `GET/PUT/DELETE /api/songs/:id`
+- `GET/POST /api/songs/:id/recordings`, `GET /api/recordings/:id/file`, `DELETE /api/recordings/:id`
 - `GET/POST /api/collections`, `GET/PUT/DELETE /api/collections/:id`
 - `POST /api/auth/signup|signin|change-password|forgot-password|reset-password`, `GET /api/auth/me`
 - `GET /api/admin/users`, `GET/DELETE /api/admin/songs`, `DELETE /api/admin/delete-user`, `PATCH /api/admin/update-role`, `POST /api/admin/reset-password`

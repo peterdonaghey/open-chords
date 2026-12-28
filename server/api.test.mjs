@@ -144,3 +144,45 @@ test('forgot-password never returns a reset token; admin routes need admin', asy
   const { body: auth } = await call('POST', '/api/auth/signup', { body: { email: 'plain@example.com', password: 'password123' } });
   assert.equal((await call('GET', '/api/admin/users', { token: auth.token })).status, 403);
 });
+
+test('recordings: upload, list, stream with range, owner-only delete', async () => {
+  const { body: auth } = await call('POST', '/api/auth/signup', { body: { email: 'rec@example.com', password: 'password123' } });
+  const token = auth.token;
+  const song = await call('POST', '/api/songs', { token, body: { id: '3001', title: 'Chant', artist: 'Rainbow', content: 'C\nwords' } });
+  assert.equal(song.status, 201);
+
+  const wav = Buffer.from('UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=', 'base64');
+  const anon = await call('POST', '/api/songs/3001/recordings', { body: { title: 'x', mime: 'audio/wav', data: wav.toString('base64') } });
+  assert.equal(anon.status, 401);
+
+  const bad = await call('POST', '/api/songs/3001/recordings', { token, body: { title: 'x', mime: 'text/html', data: wav.toString('base64') } });
+  assert.equal(bad.status, 400);
+
+  const up = await call('POST', '/api/songs/3001/recordings', { token, body: { title: 'My take', mime: 'audio/wav', data: wav.toString('base64') } });
+  assert.equal(up.status, 201);
+  assert.equal(up.body.title, 'My take');
+  assert.equal(up.body.canDelete, true);
+  const recId = up.body.id;
+
+  const listAnon = await call('GET', '/api/songs/3001/recordings');
+  assert.equal(listAnon.status, 200);
+  assert.equal(listAnon.body.length, 1);
+  assert.equal(listAnon.body[0].canDelete, false);
+  assert.equal('ownerEmail' in listAnon.body[0], false);
+
+  const file = await fetch(`${base}/api/recordings/${recId}/file`);
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-type'), 'audio/wav');
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), wav);
+
+  const part = await fetch(`${base}/api/recordings/${recId}/file`, { headers: { Range: 'bytes=0-3' } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), `bytes 0-3/${wav.length}`);
+  assert.equal(Buffer.from(await part.arrayBuffer()).toString(), 'RIFF');
+
+  const stranger = await call('POST', '/api/auth/signup', { body: { email: 'other@example.com', password: 'password123' } });
+  assert.equal((await call('DELETE', `/api/recordings/${recId}`, { token: stranger.body.token })).status, 403);
+  assert.equal((await call('DELETE', `/api/recordings/${recId}`, { token })).status, 200);
+  assert.equal((await call('GET', '/api/songs/3001/recordings')).body.length, 0);
+  assert.equal((await fetch(`${base}/api/recordings/${recId}/file`)).status, 404);
+});

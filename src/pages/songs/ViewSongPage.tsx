@@ -5,12 +5,15 @@ import { useOffline } from '../../context/OfflineContext';
 import UnifiedNavBar from '../../components/layout/UnifiedNavBar';
 import SongViewer from '../../components/song/SongViewer';
 import YouTubePlayer from '../../components/song/YouTubePlayer';
+import SongRecordings from '../../components/song/SongRecordings';
 import AddToCollectionModal from '../../components/collections/AddToCollectionModal';
 import { getSong } from '../../services/storage';
 import { transposeSong } from '../../services/transposer';
 import type { Song } from '../../types/song';
 
 const PLAYER_VISIBLE_KEY = 'open-chords:player-visible';
+const AUTOSCROLL_SPEED_KEY = 'open-chords:autoscroll-speed';
+const AUTOSCROLL_SPEEDS = [15, 25, 40, 60, 85, 120];
 
 /**
  * View Song Page - View and transpose a song (PUBLIC)
@@ -38,6 +41,28 @@ export default function ViewSongPage() {
     }
   });
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [autoScroll, setAutoScroll] = useState(false);
+  const [speedIndex, setSpeedIndex] = useState(() => {
+    try {
+      const raw = Number(localStorage.getItem(AUTOSCROLL_SPEED_KEY));
+      return Number.isInteger(raw) && raw >= 0 && raw < AUTOSCROLL_SPEEDS.length ? raw : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const autoScrollAcc = useRef(0);
+
+  const changeSpeed = (delta: number) => {
+    setSpeedIndex((prev) => {
+      const next = Math.min(AUTOSCROLL_SPEEDS.length - 1, Math.max(0, prev + delta));
+      try {
+        localStorage.setItem(AUTOSCROLL_SPEED_KEY, String(next));
+      } catch {
+        // ignore storage failures
+      }
+      return next;
+    });
+  };
 
   const togglePlayer = () => {
     setPlayerVisible((prev) => {
@@ -52,6 +77,42 @@ export default function ViewSongPage() {
   };
 
   const hasPlayer = Boolean(song?.youtubeId) && isOnline;
+
+  // Auto-scroll: gently advances the song view while playing
+  useEffect(() => {
+    if (!autoScroll || isDoubleColumn) return;
+    const el = scrollContainerRef.current;
+    if (!el) return;
+
+    let raf = 0;
+    let last = performance.now();
+    const pxPerSec = AUTOSCROLL_SPEEDS[speedIndex];
+    const step = (now: number) => {
+      const dt = Math.min(0.25, (now - last) / 1000);
+      last = now;
+      autoScrollAcc.current += pxPerSec * dt;
+      const delta = Math.floor(autoScrollAcc.current);
+      if (delta > 0) {
+        autoScrollAcc.current -= delta;
+        el.scrollTop += delta;
+      }
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+        setAutoScroll(false);
+        return;
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [autoScroll, speedIndex, isDoubleColumn]);
+
+  useEffect(() => {
+    setAutoScroll(false);
+  }, [song?.id]);
+
+  useEffect(() => {
+    if (isDoubleColumn) setAutoScroll(false);
+  }, [isDoubleColumn]);
 
   useEffect(() => {
     if (isDoubleColumn) return;
@@ -232,6 +293,27 @@ export default function ViewSongPage() {
           artist={song.artist}
           isDoubleColumn={isDoubleColumn}
         />
+        <SongRecordings songId={song.id} />
+      </div>
+
+      <div className={`autoscroll-controls ${hasPlayer && playerVisible ? 'above-player' : ''}`}>
+        <button
+          type="button"
+          className={autoScroll ? 'active' : ''}
+          onClick={() => setAutoScroll((v) => !v)}
+          aria-pressed={autoScroll}
+          aria-label={autoScroll ? 'Pause auto-scroll' : 'Start auto-scroll'}
+          title={autoScroll ? 'Pause auto-scroll' : 'Auto-scroll'}
+        >
+          {autoScroll ? '⏸' : '↕'}
+        </button>
+        {autoScroll && (
+          <>
+            <button type="button" onClick={() => changeSpeed(-1)} disabled={speedIndex === 0} title="Slower">−</button>
+            <span className="autoscroll-speed">{AUTOSCROLL_SPEEDS[speedIndex]} px/s</span>
+            <button type="button" onClick={() => changeSpeed(1)} disabled={speedIndex === AUTOSCROLL_SPEEDS.length - 1} title="Faster">+</button>
+          </>
+        )}
       </div>
 
       {hasPlayer && playerVisible && (
