@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { createCollection, getCollections, updateCollection } from '../../services/collections';
 import type { Collection } from '../../types/collection';
 import './Collections.css';
@@ -12,6 +13,7 @@ interface AddToCollectionModalProps {
  * Modal for adding/removing the current song from the user's collections
  */
 export default function AddToCollectionModal({ songId, onClose }: AddToCollectionModalProps) {
+  const { user } = useAuth();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,10 +22,17 @@ export default function AddToCollectionModal({ songId, onClose }: AddToCollectio
 
   useEffect(() => {
     getCollections()
-      .then((all) => setCollections(all))
+      .then((all) => {
+        // Only collections the user can actually change are worth showing here —
+        // public collections owned by someone else are read-only for this user.
+        const mine = all.filter((c) =>
+          (user?.userId && c.userId === user.userId) ||
+          (user?.email && c.ownerEmail === user.email));
+        setCollections(mine);
+      })
       .catch((err) => setError(err.message || 'Failed to load collections'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user?.userId, user?.email]);
 
   const toggle = async (collection: Collection) => {
     const has = collection.songIds.includes(songId);
