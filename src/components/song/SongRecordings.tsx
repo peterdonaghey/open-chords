@@ -146,7 +146,7 @@ export default function SongRecordings({ songId }: SongRecordingsProps) {
               maxLength={120}
             />
             {canRecord && (
-              <button type="button" className={`rec-btn ${recording ? 'recording' : ''}`} onClick={toggleRecording} disabled={busy}>
+              <button type="button" className={`rec-btn ${recording ? 'recording' : 'primary'}`} onClick={toggleRecording} disabled={busy}>
                 {recording ? '⏹ Stop' : '🎙 Record'}
               </button>
             )}
