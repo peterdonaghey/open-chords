@@ -13,7 +13,9 @@ import type { Song } from '../../types/song';
 
 const PLAYER_VISIBLE_KEY = 'open-chords:player-visible';
 const AUTOSCROLL_SPEED_KEY = 'open-chords:autoscroll-speed';
-const AUTOSCROLL_SPEEDS = [15, 25, 40, 60, 85, 120];
+const AUTOSCROLL_DEFAULT_SPEED = 25; // px/s
+const AUTOSCROLL_MIN_SPEED = 1;      // px/s — slow enough to read along
+const AUTOSCROLL_STEP = 5;           // px/s per tap of − or +
 
 /**
  * View Song Page - View and transpose a song (PUBLIC)
@@ -42,19 +44,26 @@ export default function ViewSongPage() {
   });
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(false);
-  const [speedIndex, setSpeedIndex] = useState(() => {
+  const [scrollSpeed, setScrollSpeed] = useState(() => {
     try {
       const raw = Number(localStorage.getItem(AUTOSCROLL_SPEED_KEY));
-      return Number.isInteger(raw) && raw >= 0 && raw < AUTOSCROLL_SPEEDS.length ? raw : 1;
+      return Number.isFinite(raw) && raw >= AUTOSCROLL_MIN_SPEED ? raw : AUTOSCROLL_DEFAULT_SPEED;
     } catch {
-      return 1;
+      return AUTOSCROLL_DEFAULT_SPEED;
     }
   });
   const autoScrollAcc = useRef(0);
 
   const changeSpeed = (delta: number) => {
-    setSpeedIndex((prev) => {
-      const next = Math.min(AUTOSCROLL_SPEEDS.length - 1, Math.max(0, prev + delta));
+    setScrollSpeed((prev) => {
+      // Below 5 px/s the − button drops straight to the 1 px/s floor, and +
+      // snaps back onto the 5 px/s grid. Above that there is no upper limit.
+      let next: number;
+      if (delta < 0) {
+        next = prev <= AUTOSCROLL_STEP ? AUTOSCROLL_MIN_SPEED : Math.max(AUTOSCROLL_MIN_SPEED, prev - AUTOSCROLL_STEP);
+      } else {
+        next = prev < AUTOSCROLL_STEP ? AUTOSCROLL_STEP : prev + AUTOSCROLL_STEP;
+      }
       try {
         localStorage.setItem(AUTOSCROLL_SPEED_KEY, String(next));
       } catch {
@@ -86,7 +95,7 @@ export default function ViewSongPage() {
 
     let raf = 0;
     let last = performance.now();
-    const pxPerSec = AUTOSCROLL_SPEEDS[speedIndex];
+    const pxPerSec = scrollSpeed;
     const step = (now: number) => {
       const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
@@ -104,7 +113,7 @@ export default function ViewSongPage() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [autoScroll, speedIndex, isDoubleColumn]);
+  }, [autoScroll, scrollSpeed, isDoubleColumn]);
 
   useEffect(() => {
     setAutoScroll(false);
@@ -309,9 +318,9 @@ export default function ViewSongPage() {
         </button>
         {autoScroll && (
           <>
-            <button type="button" onClick={() => changeSpeed(-1)} disabled={speedIndex === 0} title="Slower">−</button>
-            <span className="autoscroll-speed">{AUTOSCROLL_SPEEDS[speedIndex]} px/s</span>
-            <button type="button" onClick={() => changeSpeed(1)} disabled={speedIndex === AUTOSCROLL_SPEEDS.length - 1} title="Faster">+</button>
+            <button type="button" onClick={() => changeSpeed(-1)} disabled={scrollSpeed <= AUTOSCROLL_MIN_SPEED} title="Slower (−5 px/s)">−</button>
+            <span className="autoscroll-speed">{scrollSpeed} px/s</span>
+            <button type="button" onClick={() => changeSpeed(1)} title="Faster (+5 px/s)">+</button>
           </>
         )}
       </div>
