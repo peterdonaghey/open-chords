@@ -93,6 +93,15 @@ export default function UnifiedNavBar({
     return (
       <nav className={`unified-navbar song-view ${shouldShow ? 'visible' : 'hidden'}`}>
         <div className="navbar-section navbar-left">
+          <button
+            className="control-btn nav-back-btn"
+            onClick={() => navigate('/songs')}
+            title="Back to the song library"
+            aria-label="Back to the song library"
+          >
+            <span className="btn-icon">←</span>
+            <span className="btn-label">Library</span>
+          </button>
           <h1 onClick={() => navigate('/songs')} className="navbar-logo">
             🎵 Open Chords
           </h1>

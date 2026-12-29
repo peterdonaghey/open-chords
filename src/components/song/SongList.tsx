@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useOffline } from '../../context/OfflineContext';
 import './SongList.css';
@@ -19,7 +20,68 @@ interface SongListProps {
 }
 
 const VIEW_STORAGE_KEY = 'open-chords:song-view';
+const STATE_STORAGE_PREFIX = 'open-chords:list-state:';
 const DEFAULT_PAGE_SIZE = 50;
+
+type SortKey = 'title' | 'artist' | 'createdAt' | 'updatedAt' | 'random';
+
+interface StoredListState {
+  searchTerm: string;
+  sortBy: SortKey;
+  page: number;
+  shuffleSeed: number;
+}
+
+const SORT_KEYS: SortKey[] = ['title', 'artist', 'createdAt', 'updatedAt', 'random'];
+
+function randomSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000);
+}
+
+/** Small deterministic PRNG so pages of a shuffled list stay in the same order. */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithSeed<T>(items: T[], seed: number): T[] {
+  const out = [...items];
+  const rand = mulberry32(seed);
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+function readStoredListState(key: string): Partial<StoredListState> {
+  try {
+    const raw = window.sessionStorage.getItem(STATE_STORAGE_PREFIX + key);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<StoredListState>;
+    const out: Partial<StoredListState> = {};
+    if (typeof parsed.searchTerm === 'string') out.searchTerm = parsed.searchTerm;
+    if (parsed.sortBy && SORT_KEYS.includes(parsed.sortBy)) out.sortBy = parsed.sortBy;
+    if (Number.isInteger(parsed.page) && (parsed.page as number) >= 1) out.page = parsed.page as number;
+    if (Number.isFinite(parsed.shuffleSeed)) out.shuffleSeed = parsed.shuffleSeed as number;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveListState(key: string, state: StoredListState): void {
+  try {
+    window.sessionStorage.setItem(STATE_STORAGE_PREFIX + key, JSON.stringify(state));
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 function readStoredView(): SongViewId {
   try {
@@ -49,10 +111,34 @@ function SongList({
 }: SongListProps) {
   const { user, isAuthenticated, isAdmin } = useAuth();
   const { isOnline } = useOffline();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState<'title' | 'artist' | 'updatedAt'>('title');
+  const location = useLocation();
+  const stateKey = location.pathname;
+  const initial = useRef(readStoredListState(stateKey));
+  const initialRef = useRef(initial.current);
+  const [searchTerm, setSearchTerm] = useState(initialRef.current.searchTerm ?? '');
+  const [sortBy, setSortBy] = useState<SortKey>(initialRef.current.sortBy ?? 'title');
   const [viewId, setViewId] = useState<SongViewId>(readStoredView);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialRef.current.page ?? 1);
+  const [shuffleSeed, setShuffleSeed] = useState(initialRef.current.shuffleSeed ?? randomSeed());
+  const skipPageResetRef = useRef(true);
+  const lastStateKeyRef = useRef(stateKey);
+
+  // Re-hydrate when the same component instance is reused for another list
+  // (e.g. moving from one collection page to another).
+  useEffect(() => {
+    if (lastStateKeyRef.current === stateKey) return;
+    lastStateKeyRef.current = stateKey;
+    const stored = readStoredListState(stateKey);
+    setSearchTerm(stored.searchTerm ?? '');
+    setSortBy(stored.sortBy ?? 'title');
+    setPage(stored.page ?? 1);
+    setShuffleSeed(stored.shuffleSeed ?? randomSeed());
+    skipPageResetRef.current = true;
+  }, [stateKey]);
+
+  useEffect(() => {
+    saveListState(stateKey, { searchTerm, sortBy, page, shuffleSeed });
+  }, [stateKey, searchTerm, sortBy, page, shuffleSeed]);
 
   useEffect(() => {
     try {
@@ -72,6 +158,10 @@ function SongList({
       );
     });
 
+    if (sortBy === 'random') {
+      return shuffleWithSeed(filtered, shuffleSeed);
+    }
+
     return filtered.sort((a, b) => {
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title);
@@ -79,19 +169,28 @@ function SongList({
       if (sortBy === 'artist') {
         return (a.artist ?? '').localeCompare(b.artist ?? '') || a.title.localeCompare(b.title);
       }
+      if (sortBy === 'createdAt') {
+        return new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime();
+      }
       if (sortBy === 'updatedAt') {
         return new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime();
       }
       return 0;
     });
-  }, [songs, searchTerm, sortBy]);
+  }, [songs, searchTerm, sortBy, shuffleSeed]);
 
   const pageCount = Math.max(1, Math.ceil(filteredSongs.length / pageSize));
   const currentPage = Math.min(page, pageCount);
 
   useEffect(() => {
+    // Keep the restored page on first render (returning from a song); reset to
+    // page 1 only when the user changes the list controls or the data length.
+    if (skipPageResetRef.current) {
+      skipPageResetRef.current = false;
+      return;
+    }
     setPage(1);
-  }, [searchTerm, sortBy, viewId, pageSize, songs]);
+  }, [searchTerm, sortBy, viewId, pageSize]);
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount);
@@ -153,12 +252,29 @@ function SongList({
         <select
           className="sort-select"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as 'title' | 'artist' | 'updatedAt')}
+          onChange={(e) => setSortBy(e.target.value as SortKey)}
+          aria-label="Sort songs"
         >
           <option value="title">Sort by Title</option>
           <option value="artist">Sort by Artist</option>
-          <option value="updatedAt">Sort by Recent</option>
+          <option value="createdAt">Newest added</option>
+          <option value="updatedAt">Recently updated</option>
+          <option value="random">Random shuffle</option>
         </select>
+
+        {sortBy === 'random' && (
+          <button
+            type="button"
+            className="shuffle-btn"
+            onClick={() => {
+              setShuffleSeed(randomSeed());
+              setPage(1);
+            }}
+            title="Shuffle again"
+          >
+            🔀 Shuffle
+          </button>
+        )}
 
         <div className="view-switcher" role="group" aria-label="View">
           {SONG_VIEWS.map((v) => (

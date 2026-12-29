@@ -5,6 +5,7 @@ import UnifiedNavBar from '../../components/layout/UnifiedNavBar';
 import SongList from '../../components/song/SongList';
 import { deleteCollection, getCollection, updateCollection } from '../../services/collections';
 import { getAllSongs } from '../../services/storage';
+import { useScrollMemory, saveScrollPosition } from '../../utils/scrollMemory';
 import type { Collection, CollectionVisibility } from '../../types/collection';
 import type { Song } from '../../types/song';
 import '../../components/collections/Collections.css';
@@ -50,6 +51,13 @@ export default function CollectionPage() {
     load();
     return () => { cancelled = true; };
   }, [id, isAuthenticated]);
+
+  useScrollMemory(`collection:${id ?? ''}`, !loading && !error && Boolean(collection));
+
+  const handleOpenSong = (song: Song) => {
+    saveScrollPosition(`collection:${id ?? ''}`);
+    navigate(`/song/view/${song.id}`);
+  };
 
   const isOwner = Boolean(
     collection && user && (collection.userId === user.userId || collection.ownerEmail === user.email)
@@ -192,7 +200,7 @@ export default function CollectionPage() {
           songs={collectionSongs}
           title="Songs"
           showNewSongButton={false}
-          onSelectSong={(song) => navigate(`/song/view/${song.id}`)}
+          onSelectSong={handleOpenSong}
           onRemoveSong={isOwner ? handleRemoveSong : undefined}
         />
 

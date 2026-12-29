@@ -84,6 +84,22 @@
   border-color: var(--accent-primary);
 }
 
+.shuffle-btn {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font-size: 1rem;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: 'Space Grotesk', sans-serif;
+  white-space: nowrap;
+}
+
+.shuffle-btn:hover {
+  border-color: var(--accent-primary);
+}
+
 .song-count {
   margin-bottom: 1rem;
   color: var(--text-muted);

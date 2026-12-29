@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import UnifiedNavBar from '../../components/layout/UnifiedNavBar';
 import SongList from '../../components/song/SongList';
 import { getAllSongs, deleteSong, SONGS_SYNCED_EVENT } from '../../services/storage';
+import { useScrollMemory, saveScrollPosition } from '../../utils/scrollMemory';
 import type { Song } from '../../types/song';
 
 /**
@@ -55,6 +56,7 @@ export default function MySongsPage() {
   }, [isAuthenticated, user]);
 
   const handleSelectSong = (song: Song) => {
+    saveScrollPosition('my-songs');
     navigate(`/song/view/${song.id}`);
   };
 
@@ -71,6 +73,8 @@ export default function MySongsPage() {
       console.error('Error deleting song:', err);
     }
   };
+
+  useScrollMemory('my-songs', !isLoading && !loading && !error);
 
   if (isLoading || loading) {
     return (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import UnifiedNavBar from '../../components/layout/UnifiedNavBar';
 import SongList from '../../components/song/SongList';
 import { getAllSongs, deleteSong, SONGS_SYNCED_EVENT } from '../../services/storage';
+import { useScrollMemory, saveScrollPosition } from '../../utils/scrollMemory';
 import type { Song } from '../../types/song';
 
 /**
@@ -17,6 +18,8 @@ export default function SongsPage() {
   useEffect(() => {
     loadSongs();
   }, []);
+
+  useScrollMemory('songs', !loading && !error);
 
   useEffect(() => {
     const handleSync = () => loadSongs();
@@ -39,6 +42,7 @@ export default function SongsPage() {
   };
 
   const handleSelectSong = (song: Song) => {
+    saveScrollPosition('songs');
     navigate(`/song/view/${song.id}`);
   };
 

@@ -43,6 +43,21 @@ export default function ViewSongPage() {
     }
   });
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const navHideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Tapping/clicking the song (touch screens don't fire mousemove) brings the
+  // toolbar back for a few seconds so Library, transpose and edit stay reachable.
+  const revealNavTemporarily = () => {
+    setIsNavVisible(true);
+    if (navHideTimer.current) clearTimeout(navHideTimer.current);
+    navHideTimer.current = setTimeout(() => {
+      if (!hasDropdownOpen) setIsNavVisible(false);
+    }, 3000);
+  };
+
+  useEffect(() => () => {
+    if (navHideTimer.current) clearTimeout(navHideTimer.current);
+  }, []);
   const [autoScroll, setAutoScroll] = useState(false);
   const [scrollSpeed, setScrollSpeed] = useState(() => {
     try {
@@ -294,6 +309,7 @@ export default function ViewSongPage() {
 
       <div
         ref={scrollContainerRef}
+        onPointerDown={revealNavTemporarily}
         className={`view-song-container ${isDoubleColumn ? 'compact-mode' : ''} ${hasPlayer && playerVisible ? 'has-player' : ''}`}
       >
         <SongViewer
