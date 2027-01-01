@@ -137,6 +137,7 @@ MIT License - See LICENSE file for details
 Built with:
 - React + Vite
 - Custom chord transposition algorithm
+- Chord fingering shapes from [@tombatossals/chords-db](https://github.com/tombatossals/chords-db) (MIT)
 - Inspired by Ultimate Guitar
 
 ## Support
