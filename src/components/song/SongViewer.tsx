@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { parseUGFormat } from '../../services/parser';
+import ChordDiagramModal from './ChordDiagramModal';
 import './SongViewer.css';
 import type { ParsedLine, ParsedChordLine, ChordPosition } from '../../types/song';
 
@@ -17,6 +19,7 @@ interface SongViewerProps {
 function SongViewer({ songText, title, artist, isDoubleColumn = false }: SongViewerProps) {
   const [parsedLines, setParsedLines] = useState<ParsedLine[]>([]);
   const [columns, setColumns] = useState<ParsedLine[][]>([]);
+  const [activeChord, setActiveChord] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -87,15 +90,33 @@ function SongViewer({ songText, title, artist, isDoubleColumn = false }: SongVie
       minLength
     );
 
-    const line = new Array(maxPosition).fill(' ');
-
-    chords.forEach(({ chord, position }) => {
-      for (let i = 0; i < chord.length; i++) {
-        line[position + i] = chord[i];
+    // Each chord is a clickable token; spaces between them keep the monospace
+    // columns aligned so chords still sit above their lyrics.
+    const sorted = [...chords].sort((a, b) => a.position - b.position);
+    const nodes: ReactNode[] = [];
+    let cursor = 0;
+    sorted.forEach(({ chord, position }, index) => {
+      if (position > cursor) {
+        nodes.push(<span key={`gap-${index}`}>{' '.repeat(position - cursor)}</span>);
+        cursor = position;
       }
+      nodes.push(
+        <button
+          key={`chord-${index}-${position}`}
+          type="button"
+          className="chord-token"
+          onClick={() => setActiveChord(chord)}
+          title={`Show ${chord} chord diagram`}
+        >
+          {chord}
+        </button>
+      );
+      cursor = Math.max(cursor, position + chord.length);
     });
-
-    return <span>{line.join('')}</span>;
+    if (cursor < maxPosition) {
+      nodes.push(<span key="line-tail">{' '.repeat(maxPosition - cursor)}</span>);
+    }
+    return <>{nodes}</>;
   };
 
   const renderLines = (lines: ParsedLine[]) => {
@@ -154,6 +175,10 @@ function SongViewer({ songText, title, artist, isDoubleColumn = false }: SongVie
           )}
         </div>
       </div>
+
+      {activeChord && (
+        <ChordDiagramModal chord={activeChord} onClose={() => setActiveChord(null)} />
+      )}
     </div>
   );
 }

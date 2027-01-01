@@ -1,0 +1,57 @@
+.chord-diagram svg {
+  display: block;
+  margin: 0.35rem auto 0.1rem;
+}
+
+.chord-fret,
+.chord-string {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.65;
+}
+
+.chord-nut {
+  stroke: currentColor;
+  stroke-width: 3.5;
+}
+
+.chord-dot {
+  fill: currentColor;
+}
+
+.chord-barre {
+  stroke: currentColor;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.chord-finger {
+  fill: var(--bg-elevated);
+  font-size: 8px;
+  font-weight: 700;
+  font-family: 'Space Grotesk', sans-serif;
+  pointer-events: none;
+}
+
+.chord-marker,
+.chord-fret-label {
+  fill: currentColor;
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.chord-diagram-note {
+  margin: 0.15rem 0 0.3rem;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.chord-diagram-missing {
+  padding: 0.75rem 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.chord-diagram-missing p {
+  margin: 0;
+}
